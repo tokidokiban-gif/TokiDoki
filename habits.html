@@ -1,0 +1,720 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <title>HabitFlow</title>
+    <style>
+        :root {
+            --ios-bg: #F2F2F7;
+            --ios-card: #FFFFFF;
+            --ios-text: #000000;
+            --ios-text-secondary: #8E8E93;
+            --ios-blue: #007AFF;
+            --ios-red: #FF3B30;
+            --ios-green: #34C759;
+            --ios-orange: #FF9500;
+            --ios-purple: #AF52DE;
+            --separator: #C6C6C8;
+            --safe-area-top: env(safe-area-inset-top);
+            --safe-area-bottom: env(safe-area-inset-bottom);
+        }
+
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--ios-bg);
+            color: var(--ios-text);
+            padding-top: calc(var(--safe-area-top) + 70px);
+            padding-bottom: calc(var(--safe-area-bottom) + 80px);
+            overscroll-behavior-y: none;
+            user-select: none;
+        }
+
+        /* Header */
+        header {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            background: rgba(242, 242, 247, 0.9);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            z-index: 10;
+            padding: calc(var(--safe-area-top) + 10px) 20px 15px 20px;
+            border-bottom: 0.5px solid rgba(0,0,0,0.1);
+        }
+
+        .header-top-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        /* Month Navigation Controls */
+        .month-nav {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex: 1;
+            gap: 20px;
+        }
+
+        .nav-btn {
+            background: none;
+            border: none;
+            color: var(--ios-blue);
+            font-size: 24px;
+            padding: 0 10px 5px 10px; /* Increase tap area */
+            cursor: pointer;
+            font-weight: 300;
+        }
+
+        .month-title {
+            font-size: 17px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            cursor: pointer;
+            padding: 5px 10px;
+            border-radius: 8px;
+            transition: background 0.2s;
+        }
+
+        .month-title:active {
+            background: rgba(0,0,0,0.05);
+        }
+
+        /* Settings Icon */
+        .icon-btn {
+            background: none;
+            border: none;
+            cursor: pointer;
+            color: var(--ios-blue);
+            padding: 8px;
+        }
+        .icon-gear { width: 22px; height: 22px; fill: currentColor; }
+
+        /* Progress Row */
+        .header-bottom-row {
+            display: flex;
+            justify-content: flex-end;
+            padding-right: 5px;
+        }
+        
+        .progress-text { font-size: 32px; font-weight: 700; color: var(--ios-blue); line-height: 1; }
+        .progress-label { font-size: 11px; color: var(--ios-text-secondary); text-align: right; }
+
+        /* Main List */
+        main { padding: 20px; max-width: 600px; margin: 0 auto; }
+        .habit-list { display: flex; flex-direction: column; gap: 15px; }
+
+        /* Habit Card */
+        .habit-card {
+            background: var(--ios-card);
+            border-radius: 16px;
+            padding: 16px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.03);
+            transition: transform 0.2s;
+            position: relative;
+        }
+
+        .habit-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+
+        .habit-name { font-size: 19px; font-weight: 600; }
+
+        .habit-streak {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--ios-orange);
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            background: rgba(255, 149, 0, 0.1);
+            padding: 4px 8px;
+            border-radius: 12px;
+        }
+
+        /* Calendar Grid */
+        .calendar-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 6px;
+        }
+
+        .day-cell {
+            aspect-ratio: 1;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 13px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s cubic-bezier(0.25, 0.8, 0.25, 1);
+            background-color: #F2F2F7;
+            color: #AEAEB2;
+            position: relative;
+        }
+
+        .day-cell.empty { background: transparent; cursor: default; }
+        
+        .day-cell.active {
+            color: white;
+            transform: scale(1.05);
+            box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+        }
+        
+        .day-cell.missed {
+            background-color: rgba(255, 59, 48, 0.1);
+            color: var(--ios-red);
+            border: 1px solid rgba(255, 59, 48, 0.2);
+        }
+
+        .day-cell.today {
+            border: 2px solid var(--ios-blue);
+            font-weight: 700;
+            z-index: 1;
+        }
+        .day-cell.today.active { border-color: transparent; }
+
+        .day-cell.future {
+            opacity: 0.3;
+            pointer-events: none;
+            background-color: #E5E5EA;
+        }
+
+        /* Delete Button */
+        .delete-btn {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: none;
+            border: none;
+            color: var(--separator);
+            padding: 5px;
+            opacity: 0;
+            transition: opacity 0.2s;
+            cursor: pointer;
+            z-index: 2;
+        }
+        .habit-card:hover .delete-btn { opacity: 1; }
+        @media (hover: none) {
+            .delete-btn { opacity: 1; color: rgba(142,142,147,0.5); }
+            .delete-btn:active { color: var(--ios-red); }
+        }
+
+        /* FAB */
+        .fab {
+            position: fixed;
+            bottom: calc(var(--safe-area-bottom) + 20px);
+            right: 20px;
+            width: 56px;
+            height: 56px;
+            background: var(--ios-blue);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 15px rgba(0, 122, 255, 0.4);
+            color: white;
+            font-size: 28px;
+            font-weight: 300;
+            cursor: pointer;
+            transition: transform 0.2s;
+            z-index: 100;
+        }
+        .fab:active { transform: scale(0.9); }
+
+        /* Modals / Sheets */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.4);
+            z-index: 200;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s;
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+        }
+        .modal-overlay.open { opacity: 1; pointer-events: auto; }
+
+        .sheet {
+            background: var(--ios-card);
+            width: 100%;
+            max-width: 600px;
+            border-radius: 20px 20px 0 0;
+            padding: 20px;
+            padding-bottom: calc(var(--safe-area-bottom) + 20px);
+            transform: translateY(100%);
+            transition: transform 0.3s cubic-bezier(0.32, 0.72, 0, 1);
+        }
+        .sheet.settings-sheet {
+            background: transparent;
+            padding: 0 10px calc(var(--safe-area-bottom) + 10px) 10px;
+        }
+        .action-sheet-btn {
+            width: 100%;
+            padding: 16px;
+            border-radius: 14px;
+            font-size: 20px;
+            font-weight: 400;
+            cursor: pointer;
+            margin-bottom: 10px;
+            text-align: center;
+            border: none;
+            transition: opacity 0.2s;
+            background: var(--ios-card);
+        }
+        .action-sheet-btn:active { opacity: 0.5; }
+        .btn-reset { color: var(--ios-red); }
+        .btn-cancel-sheet { color: var(--ios-blue); font-weight: 600; }
+
+        .modal-overlay.open .sheet { transform: translateY(0); }
+
+        .sheet-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        .sheet-title { font-size: 20px; font-weight: 700; }
+        .btn-cancel { color: var(--ios-blue); background: none; border: none; font-size: 17px; font-weight: 600; cursor: pointer; }
+
+        .form-group { margin-bottom: 20px; }
+        input[type="text"] {
+            width: 100%; padding: 16px; border-radius: 12px; border: none;
+            font-size: 17px; background: #F2F2F7; -webkit-appearance: none;
+        }
+        input[type="text"]:focus { outline: 1px solid var(--ios-blue); background: white; }
+
+        .color-options { display: flex; gap: 15px; }
+        .color-option {
+            width: 36px; height: 36px; border-radius: 50%;
+            cursor: pointer; border: 3px solid transparent; transition: transform 0.2s;
+        }
+        .color-option.selected { border-color: var(--ios-text); transform: scale(1.1); }
+
+        .btn-save {
+            width: 100%; padding: 16px; background: var(--ios-blue);
+            color: white; border: none; border-radius: 12px;
+            font-size: 17px; font-weight: 600; cursor: pointer;
+        }
+
+        /* Empty State */
+        .empty-state { text-align: center; margin-top: 60px; color: var(--ios-text-secondary); display: none; }
+        .empty-state svg { width: 80px; height: 80px; margin-bottom: 20px; fill: #D1D1D6; }
+
+        /* Toast */
+        .toast {
+            position: fixed; top: calc(var(--safe-area-top) + 70px); left: 50%;
+            transform: translateX(-50%) translateY(-20px); background: rgba(0,0,0,0.8);
+            color: white; padding: 10px 20px; border-radius: 20px;
+            font-size: 14px; font-weight: 600; opacity: 0; pointer-events: none;
+            transition: all 0.3s; z-index: 300; backdrop-filter: blur(10px);
+        }
+        .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+        .icon-fire { width: 12px; height: 12px; fill: currentColor; }
+        .icon-trash { width: 20px; height: 20px; fill: currentColor; }
+
+        @media (min-width: 600px) {
+            .sheet { border-radius: 12px; margin-bottom: 20px; width: 400px; }
+            .sheet.settings-sheet { width: 400px; padding: 0; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Header -->
+    <header>
+        <!-- Top Row: Month Navigation + Settings -->
+        <div class="header-top-row">
+            <div class="month-nav">
+                <button class="nav-btn" id="prevMonth">‹</button>
+                <div class="month-title" id="monthTitle">OCTOBER 2023</div>
+                <button class="nav-btn" id="nextMonth">›</button>
+            </div>
+            <button class="icon-btn" id="settingsBtn">
+                <svg class="icon-gear" viewBox="0 0 24 24"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L3.16 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.04.24.24.41.48.41h3.84c.24 0 .43-.17.47-.41l.36-2.54c.59-.24 1.13-.57 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.08-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg>
+            </button>
+        </div>
+
+        <!-- Bottom Row: Progress -->
+        <div class="header-bottom-row">
+            <div class="progress-indicator">
+                <div class="progress-text" id="dailyProgress">0%</div>
+                <div class="progress-label">Today</div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main>
+        <div id="habitList" class="habit-list"></div>
+        <div id="emptyState" class="empty-state">
+            <svg viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>
+            <h3>No habits yet</h3>
+            <p>Tap the + button to start tracking your first habit.</p>
+        </div>
+    </main>
+
+    <!-- FAB -->
+    <div class="fab" id="addBtn">+</div>
+
+    <!-- Add Habit Modal -->
+    <div class="modal-overlay" id="addModal">
+        <div class="sheet">
+            <div class="sheet-header">
+                <span class="sheet-title">New Habit</span>
+                <button class="btn-cancel" id="closeAddModal">Cancel</button>
+            </div>
+            <div class="form-group">
+                <input type="text" id="habitNameInput" placeholder="Habit Name (e.g. Drink Water)" maxlength="25">
+            </div>
+            <div class="form-group">
+                <p style="font-size: 14px; color: var(--ios-text-secondary); margin-bottom: 10px;">Color</p>
+                <div class="color-options" id="colorOptions">
+                    <div class="color-option selected" style="background: var(--ios-blue)" data-color="var(--ios-blue)"></div>
+                    <div class="color-option" style="background: var(--ios-green)" data-color="var(--ios-green)"></div>
+                    <div class="color-option" style="background: var(--ios-orange)" data-color="var(--ios-orange)"></div>
+                    <div class="color-option" style="background: var(--ios-purple)" data-color="var(--ios-purple)"></div>
+                    <div class="color-option" style="background: var(--ios-red)" data-color="var(--ios-red)"></div>
+                </div>
+            </div>
+            <button class="btn-save" id="saveHabit">Create Habit</button>
+        </div>
+    </div>
+
+    <!-- Settings/Reset Action Sheet -->
+    <div class="modal-overlay" id="settingsModal">
+        <div class="sheet settings-sheet">
+            <button class="action-sheet-btn btn-reset" id="resetAll">Reset All Data</button>
+            <button class="action-sheet-btn btn-cancel-sheet" id="closeSettings">Cancel</button>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div class="toast" id="toast">Habit Completed!</div>
+
+    <script>
+        // --- State Management ---
+        let habits = JSON.parse(localStorage.getItem('habitFlowData')) || [];
+        let selectedColor = 'var(--ios-blue)';
+        
+        // Current View State (Which month are we looking at?)
+        let viewDate = new Date(); 
+
+        // --- DOM Elements ---
+        const habitListEl = document.getElementById('habitList');
+        const emptyStateEl = document.getElementById('emptyState');
+        const addModal = document.getElementById('addModal');
+        const addBtn = document.getElementById('addBtn');
+        const closeAddModalBtn = document.getElementById('closeAddModal');
+        const saveHabitBtn = document.getElementById('saveHabit');
+        const habitNameInput = document.getElementById('habitNameInput');
+        const colorOptions = document.querySelectorAll('.color-option');
+        const settingsModal = document.getElementById('settingsModal');
+        const settingsBtn = document.getElementById('settingsBtn');
+        const closeSettingsBtn = document.getElementById('closeSettings');
+        const resetAllBtn = document.getElementById('resetAll');
+        const monthTitleEl = document.getElementById('monthTitle');
+        const progressEl = document.getElementById('dailyProgress');
+        const toastEl = document.getElementById('toast');
+        const prevMonthBtn = document.getElementById('prevMonth');
+        const nextMonthBtn = document.getElementById('nextMonth');
+
+        // --- Initialization ---
+        function init() {
+            setViewDate(new Date()); // Default to today
+            renderHabits();
+            setupEventListeners();
+        }
+
+        // --- Helpers ---
+        function getLocalISODate(dateObj) {
+            const offset = dateObj.getTimezoneOffset();
+            const localDate = new Date(dateObj.getTime() - (offset*60*1000));
+            return localDate.toISOString().split('T')[0];
+        }
+
+        function getTodayStr() {
+            return getLocalISODate(new Date());
+        }
+
+        // Update the view date and refresh
+        function setViewDate(newDate) {
+            viewDate = new Date(newDate.getFullYear(), newDate.getMonth(), 1);
+            updateHeaderDate();
+        }
+
+        function updateHeaderDate() {
+            const options = { month: 'long', year: 'numeric' };
+            monthTitleEl.textContent = viewDate.toLocaleDateString('en-US', options).toUpperCase();
+        }
+
+        // Generates grid based on the 'viewDate', but compares logic to 'getTodayStr()'
+        function getMonthGridData() {
+            const year = viewDate.getFullYear();
+            const month = viewDate.getMonth();
+            
+            // First day of the viewed month
+            const firstDayIndex = new Date(year, month, 1).getDay();
+            const daysInMonth = new Date(year, month + 1, 0).getDate();
+            const todayStr = getTodayStr();
+
+            const gridData = [];
+
+            // Empty padding cells
+            for (let i = 0; i < firstDayIndex; i++) {
+                gridData.push({ type: 'empty' });
+            }
+
+            // Actual days
+            for (let i = 1; i <= daysInMonth; i++) {
+                const currentDayDate = new Date(year, month, i);
+                const fullDate = getLocalISODate(currentDayDate);
+                
+                gridData.push({
+                    type: 'day',
+                    dayNumber: i,
+                    fullDate: fullDate,
+                    isToday: fullDate === todayStr,
+                    isFuture: fullDate > todayStr // Always compare to actual today
+                });
+            }
+
+            return gridData;
+        }
+
+        function calculateStreak(completedDates) {
+            const sorted = [...completedDates].sort((a, b) => new Date(b) - new Date(a));
+            let streak = 0;
+            let checkDate = new Date();
+            let checkStr = getTodayStr();
+
+            if (!sorted.includes(checkStr)) {
+                checkDate.setDate(checkDate.getDate() - 1);
+                checkStr = getLocalISODate(checkDate);
+            }
+
+            while (sorted.includes(checkStr)) {
+                streak++;
+                checkDate.setDate(checkDate.getDate() - 1);
+                checkStr = getLocalISODate(checkDate);
+            }
+            return streak;
+        }
+
+        function saveToStorage() {
+            localStorage.setItem('habitFlowData', JSON.stringify(habits));
+            renderHabits();
+        }
+
+        function showToast(message) {
+            toastEl.textContent = message;
+            toastEl.classList.add('show');
+            setTimeout(() => { toastEl.classList.remove('show'); }, 2000);
+        }
+
+        // --- Rendering ---
+        function renderHabits() {
+            habitListEl.innerHTML = '';
+            const today = getTodayStr();
+            const gridData = getMonthGridData();
+            let totalCompletedToday = 0;
+
+            if (habits.length === 0) {
+                emptyStateEl.style.display = 'block';
+                progressEl.textContent = '0%';
+                return;
+            } else {
+                emptyStateEl.style.display = 'none';
+            }
+
+            habits.forEach(habit => {
+                const isDoneToday = habit.completedDates.includes(today);
+                if (isDoneToday) totalCompletedToday++;
+                const streak = calculateStreak(habit.completedDates);
+
+                const card = document.createElement('div');
+                card.className = 'habit-card';
+                
+                const gridHtml = gridData.map(cell => {
+                    if (cell.type === 'empty') {
+                        return `<div class="day-cell empty"></div>`;
+                    }
+
+                    const isCompleted = habit.completedDates.includes(cell.fullDate);
+                    let classes = 'day-cell';
+                    let content = cell.dayNumber;
+                    let style = '';
+
+                    if (cell.isFuture) {
+                        classes += ' future';
+                    } else if (isCompleted) {
+                        classes += ' active';
+                        content = '✓';
+                        style = `background-color: ${habit.color};`;
+                    } else {
+                        classes += ' missed';
+                    }
+
+                    if (cell.isToday && !isCompleted) classes += ' today';
+
+                    return `
+                        <div class="${classes}" 
+                             style="${style}"
+                             onclick="${!cell.isFuture ? `toggleHabit(${habit.id}, '${cell.fullDate}')` : ''}">
+                                 ${content}
+                        </div>
+                    `;
+                }).join('');
+
+                card.innerHTML = `
+                    <button class="delete-btn" data-id="${habit.id}">
+                        <svg class="icon-trash" viewBox="0 0 24 24"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>
+                    </button>
+                    <div class="habit-header">
+                        <span class="habit-name">${habit.name}</span>
+                        <div class="habit-streak">
+                            <svg class="icon-fire" viewBox="0 0 24 24"><path d="M13.5.67s.74 2.65.74 4.8c0 2.06-1.35 3.73-3.41 3.73-2.07 0-3.63-1.67-3.63-3.73l.03-.36C5.21 7.51 4 10.62 4 14c0 4.42 3.58 8 8 8s8-3.58 8-8C20 8.61 17.41 3.8 13.5.67zM11.71 19c-1.78 0-3.22-1.4-3.22-3.14 0-1.62 1.05-2.76 2.81-3.12 1.77-.36 3.6-1.21 4.62-2.58.39 1.29.59 2.65.59 4.04 0 2.65-2.15 4.8-4.8 4.8z"/></svg>
+                            ${streak}
+                        </div>
+                    </div>
+                    <div class="calendar-grid">
+                        ${gridHtml}
+                    </div>
+                `;
+                habitListEl.appendChild(card);
+            });
+
+            const percent = habits.length > 0 ? Math.round((totalCompletedToday / habits.length) * 100) : 0;
+            progressEl.textContent = `${percent}%`;
+            progressEl.style.color = percent === 100 && habits.length > 0 ? 'var(--ios-green)' : 'var(--ios-blue)';
+        }
+
+        // --- Actions ---
+        window.toggleHabit = function(id, dateStr) {
+            const habit = habits.find(h => h.id === id);
+            if (!habit) return;
+            const dateIndex = habit.completedDates.indexOf(dateStr);
+            const today = getTodayStr();
+            
+            if (dateIndex > -1) {
+                habit.completedDates.splice(dateIndex, 1);
+                if(dateStr === today) showToast("Habit Unmarked");
+            } else {
+                habit.completedDates.push(dateStr);
+                if(dateStr === today) showToast("Habit Completed!");
+            }
+            saveToStorage();
+        };
+
+        function addHabit() {
+            const name = habitNameInput.value.trim();
+            if (!name) return;
+            const newHabit = { id: Date.now(), name: name, color: selectedColor, completedDates: [] };
+            habits.push(newHabit);
+            saveToStorage();
+            closeAddModalFn();
+            habitNameInput.value = '';
+        }
+
+        function deleteHabit(id) {
+            if(confirm("Delete this habit?")) {
+                habits = habits.filter(h => h.id !== id);
+                saveToStorage();
+            }
+        }
+
+        function resetAllData() {
+            if(confirm("Are you sure? This will delete all your habits and history permanently.")) {
+                habits = [];
+                localStorage.removeItem('habitFlowData');
+                renderHabits();
+                closeSettingsFn();
+                showToast("All Data Reset");
+            }
+        }
+
+        // --- Modal Controls ---
+        function openAddModal() { addModal.classList.add('open'); habitNameInput.focus(); }
+        function closeAddModalFn() { addModal.classList.remove('open'); }
+        function openSettings() { settingsModal.classList.add('open'); }
+        function closeSettingsFn() { settingsModal.classList.remove('open'); }
+
+        // --- Event Listeners ---
+        function setupEventListeners() {
+            // Month Navigation
+            prevMonthBtn.addEventListener('click', () => {
+                viewDate.setMonth(viewDate.getMonth() - 1);
+                updateHeaderDate();
+                renderHabits();
+            });
+
+            nextMonthBtn.addEventListener('click', () => {
+                viewDate.setMonth(viewDate.getMonth() + 1);
+                updateHeaderDate();
+                renderHabits();
+            });
+
+            // Tap Month Title to reset to Today
+            monthTitleEl.addEventListener('click', () => {
+                setViewDate(new Date());
+                renderHabits();
+                showToast("Back to Today");
+            });
+
+            // Add Modal Controls
+            addBtn.addEventListener('click', openAddModal);
+            closeAddModalBtn.addEventListener('click', closeAddModalFn);
+            addModal.addEventListener('click', (e) => { if(e.target === addModal) closeAddModalFn(); });
+
+            // Settings Modal Controls
+            settingsBtn.addEventListener('click', openSettings);
+            closeSettingsBtn.addEventListener('click', closeSettingsFn);
+            settingsModal.addEventListener('click', (e) => { if(e.target === settingsModal) closeSettingsFn(); });
+            resetAllBtn.addEventListener('click', resetAllData);
+
+            // Color Selection
+            colorOptions.forEach(opt => {
+                opt.addEventListener('click', () => {
+                    colorOptions.forEach(o => o.classList.remove('selected'));
+                    opt.classList.add('selected');
+                    selectedColor = opt.getAttribute('data-color');
+                });
+            });
+
+            // Save Habit
+            saveHabitBtn.addEventListener('click', addHabit);
+            habitNameInput.addEventListener('keypress', (e) => { if (e.key === 'Enter') addHabit(); });
+
+            // Delegation for delete buttons
+            habitListEl.addEventListener('click', (e) => {
+                const btn = e.target.closest('.delete-btn');
+                if (btn) {
+                    const id = Number(btn.getAttribute('data-id'));
+                    deleteHabit(id);
+                }
+            });
+        }
+
+        init();
+    </script>
+</body>
+</html>
